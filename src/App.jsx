@@ -1,183 +1,157 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   About,
-  Cursor,
   ExploredPlaces,
   FeaturedJourney,
-  FilmArchive,
-  FinalCTA,
   Footer,
   Header,
   Hero,
   IndiaExplorer,
   InstagramSection,
   Manifesto,
-  PageLoader,
 } from './components.jsx';
 
-gsap.registerPlugin(ScrollTrigger);
+const FilmArchive = lazy(() => import('./FilmArchive.jsx'));
 
 function useHeaderState(rootRef) {
   useEffect(() => {
-    const update = () => {
-      rootRef.current?.classList.toggle('nav-solid', window.scrollY > 20);
-    };
-
+    const update = () =>
+      rootRef.current?.classList.toggle('nav-solid', window.scrollY > 24);
     update();
     window.addEventListener('scroll', update, { passive: true });
-
     return () => window.removeEventListener('scroll', update);
   }, [rootRef]);
 }
 
 function useMotion(rootRef) {
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-
-    if (!root) {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       return undefined;
-    }
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let active = true;
+    let revert = () => {};
+    let refreshTimer;
 
-    if (reduceMotion) {
-      root.classList.add('is-loaded');
-      return undefined;
-    }
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')])
+      .then(([gsapModule, triggerModule]) => {
+        if (!active) return;
+        const gsap = gsapModule.default;
+        const ScrollTrigger = triggerModule.ScrollTrigger;
+        gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const loader = root.querySelector('.page-loader');
+        const context = gsap.context(() => {
+          gsap.utils.toArray('[data-reveal]').forEach((section) => {
+            gsap.fromTo(
+              section,
+              { opacity: 0, y: 18 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.55,
+                ease: 'power2.out',
+                immediateRender: false,
+                scrollTrigger: {
+                  trigger: section,
+                  start: 'top 88%',
+                  once: true,
+                },
+              },
+            );
+          });
+        }, rootRef.current);
 
-      gsap
-        .timeline({
-          defaults: { ease: 'power3.out' },
-          onComplete: () => root.classList.add('is-loaded'),
-        })
-        .from('.page-loader span', { y: 18, autoAlpha: 0, duration: 0.45, stagger: 0.08 })
-        .to('.page-loader i', { scaleX: 1, duration: 0.45 }, '<0.1')
-        .to(loader, { autoAlpha: 0, duration: 0.45, delay: 0.15, pointerEvents: 'none' })
-        .from('.site-header', { y: -16, autoAlpha: 0, duration: 0.45 }, '-=0.25')
-        .from('.hero-content > *', { y: 20, autoAlpha: 0, duration: 0.65, stagger: 0.08 }, '-=0.2');
-
-      gsap.to('.media-parallax img', {
-        yPercent: 8,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '.hero',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
+        revert = () => context.revert();
+        refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+      })
+      .catch(() => {
+        // The page remains fully visible if animation code is unavailable.
       });
-
-      gsap.utils.toArray('[data-animate="section"]').forEach((section) => {
-        gsap.from(section, {
-          y: 24,
-          autoAlpha: 0,
-          duration: 0.72,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 86%',
-            once: true,
-          },
-        });
-      });
-
-      gsap.utils.toArray('[data-animate="image"]').forEach((imageFrame) => {
-        gsap.from(imageFrame, {
-          y: 18,
-          clipPath: 'inset(8% 0 8% 0)',
-          autoAlpha: 0,
-          duration: 0.72,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: imageFrame,
-            start: 'top 88%',
-            once: true,
-          },
-        });
-      });
-
-      gsap.from('.state-path', {
-        autoAlpha: 0,
-        duration: 0.5,
-        stagger: 0.008,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.india-map-shell',
-          start: 'top 82%',
-          once: true,
-        },
-      });
-    }, root);
-
-    const refresh = window.setTimeout(() => ScrollTrigger.refresh(), 250);
 
     return () => {
-      window.clearTimeout(refresh);
-      ctx.revert();
+      active = false;
+      window.clearTimeout(refreshTimer);
+      revert();
     };
   }, [rootRef]);
 }
 
-function useCursor(rootRef) {
+function ArchivePlaceholder({ innerRef, onOpen = () => {} }) {
+  return (
+    <section
+      className="films paper-section film-placeholder"
+      id="films"
+      ref={innerRef}
+    >
+      <div className="archive-heading-meta">
+        <span className="section-number">05</span>
+        <p className="eyebrow">The film archive</p>
+      </div>
+      <h2>
+        Find the film
+        <br />
+        <em>that takes you there.</em>
+      </h2>
+      <p className="section-heading-text">
+        Browse 31 films from the road, from hill towns and local food to
+        heritage walks and scenic drives.
+      </p>
+      <button className="text-link" type="button" onClick={onOpen}>
+        Open the film archive <ArrowUpRight size={14} />
+      </button>
+    </section>
+  );
+}
+
+function LazyArchive() {
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const containerRef = useRef(null);
+
   useEffect(() => {
-    const root = rootRef.current;
-
-    if (!root || window.matchMedia('(pointer: coarse)').matches) {
+    const element = containerRef.current;
+    if (!element || !('IntersectionObserver' in window)) {
+      setShouldLoad(true);
       return undefined;
     }
-
-    const cursor = root.querySelector('.cursor');
-    const label = cursor?.querySelector('span');
-
-    if (!cursor || !label) {
-      return undefined;
-    }
-
-    const move = (event) => {
-      gsap.to(cursor, { x: event.clientX, y: event.clientY, duration: 0.16, ease: 'power3.out' });
-    };
-    const enter = (event) => {
-      label.textContent = event.currentTarget.getAttribute('data-cursor') || 'VIEW';
-      cursor.classList.add('is-active');
-    };
-    const leave = () => {
-      label.textContent = '';
-      cursor.classList.remove('is-active');
-    };
-
-    window.addEventListener('pointermove', move, { passive: true });
-    const targets = root.querySelectorAll('a, button, [data-cursor]');
-    targets.forEach((target) => {
-      target.addEventListener('pointerenter', enter);
-      target.addEventListener('pointerleave', leave);
-    });
-
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '1000px 0px' },
+    );
+    observer.observe(element);
+    const openArchive = () => setShouldLoad(true);
+    element.addEventListener('archive-open', openArchive);
     return () => {
-      window.removeEventListener('pointermove', move);
-      targets.forEach((target) => {
-        target.removeEventListener('pointerenter', enter);
-        target.removeEventListener('pointerleave', leave);
-      });
+      observer.disconnect();
+      element.removeEventListener('archive-open', openArchive);
     };
-  }, [rootRef]);
+  }, []);
+
+  return shouldLoad ? (
+    <Suspense
+      fallback={<ArchivePlaceholder innerRef={null} onOpen={() => {}} />}
+    >
+      <FilmArchive />
+    </Suspense>
+  ) : (
+    <ArchivePlaceholder
+      innerRef={containerRef}
+      onOpen={() => setShouldLoad(true)}
+    />
+  );
 }
 
 export default function App() {
   const rootRef = useRef(null);
-
   useHeaderState(rootRef);
   useMotion(rootRef);
-  useCursor(rootRef);
 
   return (
     <div className="site-shell" ref={rootRef}>
-      <PageLoader />
-      <Cursor />
       <Header />
       <main>
         <Hero />
@@ -185,10 +159,9 @@ export default function App() {
         <IndiaExplorer />
         <ExploredPlaces />
         <FeaturedJourney />
-        <FilmArchive />
+        <LazyArchive />
         <About />
         <InstagramSection />
-        <FinalCTA />
       </main>
       <Footer />
     </div>

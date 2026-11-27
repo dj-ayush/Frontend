@@ -26,6 +26,10 @@ export function getVideo(videoId) {
   );
 }
 
+export function journeyHref(videoId) {
+  return `?journey=${encodeURIComponent(videoId)}`;
+}
+
 export function VideoImage({ video, eager = false, alt, className = '' }) {
   const [quality, setQuality] = useState('source');
   const [unavailable, setUnavailable] = useState(false);
@@ -405,9 +409,8 @@ export function IndiaExplorer() {
               {selectedVideos.slice(0, 4).map((video) => (
                 <a
                   className="state-video"
-                  href={video.url}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={journeyHref(video.id)}
+                  data-journey-link
                   key={video.id}
                 >
                   <span className="state-video-thumb">
@@ -461,9 +464,8 @@ export function ExploredPlaces() {
         {siteContent.journeys.map((journey, index) => (
           <a
             className={`journey-card journey-card-${index + 1}`}
-            href={journey.url}
-            target="_blank"
-            rel="noreferrer"
+            href={journeyHref(journey.id)}
+            data-journey-link
             key={journey.id}
           >
             <VideoImage
@@ -511,9 +513,8 @@ export function FeaturedJourney() {
         <p className="featured-title">{featured.title}</p>
         <a
           className="button button-forest"
-          href={featured.url}
-          target="_blank"
-          rel="noreferrer"
+          href={journeyHref(featured.id)}
+          data-journey-link
         >
           <span className="play-small">
             <Play size={12} fill="currentColor" />
@@ -523,9 +524,8 @@ export function FeaturedJourney() {
       </div>
       <a
         className="featured-image"
-        href={featured.url}
-        target="_blank"
-        rel="noreferrer"
+        href={journeyHref(featured.id)}
+        data-journey-link
         aria-label={`Watch the ${featured.destination} film`}
       >
         <VideoImage

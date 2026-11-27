@@ -11,6 +11,8 @@ import {
   InstagramSection,
   Manifesto,
 } from './components.jsx';
+import JourneyDetail from './JourneyDetail.jsx';
+import { siteContent } from './content/siteContent.js';
 
 const FilmArchive = lazy(() => import('./FilmArchive.jsx'));
 
@@ -40,8 +42,15 @@ function useMotion(rootRef) {
         const ScrollTrigger = triggerModule.ScrollTrigger;
         gsap.registerPlugin(ScrollTrigger);
 
+        let revealObserver;
         const context = gsap.context(() => {
-          gsap.utils.toArray('[data-reveal]').forEach((section) => {
+          const animateReveals = (scope = rootRef.current) => {
+            const sections = [];
+            if (scope.matches?.('[data-reveal]')) sections.push(scope);
+            sections.push(...(scope.querySelectorAll?.('[data-reveal]') ?? []));
+            sections.forEach((section) => {
+              if (section.dataset.revealReady) return;
+              section.dataset.revealReady = 'true';
             gsap.fromTo(
               section,
               { opacity: 0, y: 18 },
@@ -58,10 +67,26 @@ function useMotion(rootRef) {
                 },
               },
             );
+            });
+          };
+
+          animateReveals();
+          const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) =>
+              mutation.addedNodes.forEach((node) => {
+                if (node.nodeType === Node.ELEMENT_NODE)
+                  animateReveals(node);
+              }),
+            );
           });
+          observer.observe(rootRef.current, { childList: true, subtree: true });
+          revealObserver = observer;
         }, rootRef.current);
 
-        revert = () => context.revert();
+        revert = () => {
+          revealObserver?.disconnect();
+          context.revert();
+        };
         refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
       })
       .catch(() => {
@@ -147,23 +172,87 @@ function LazyArchive() {
 
 export default function App() {
   const rootRef = useRef(null);
+  const homeScroll = useRef(0);
+  const [journeyId, setJourneyId] = useState(() =>
+    new URLSearchParams(window.location.search).get('journey'),
+  );
   useHeaderState(rootRef);
   useMotion(rootRef);
 
+  useEffect(() => {
+    const openJourney = (event) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest('[data-journey-link]');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!journeyId) homeScroll.current = window.scrollY;
+      const url = new URL(link.href, window.location.href);
+      window.history.pushState({ journey: true }, '', url);
+      setJourneyId(url.searchParams.get('journey'));
+    };
+    const syncJourney = () => {
+      const nextId = new URLSearchParams(window.location.search).get('journey');
+      setJourneyId(nextId);
+      if (!nextId) requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
+    };
+    document.addEventListener('click', openJourney);
+    window.addEventListener('popstate', syncJourney);
+    return () => {
+      document.removeEventListener('click', openJourney);
+      window.removeEventListener('popstate', syncJourney);
+    };
+  }, [journeyId]);
+
+  const navigateJourney = (nextId) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('journey', nextId);
+    window.history.pushState({ journey: true }, '', url);
+    setJourneyId(nextId);
+  };
+
+  const closeJourney = (sectionId) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('journey');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    setJourneyId(null);
+    requestAnimationFrame(() => {
+      if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      else window.scrollTo(0, homeScroll.current);
+    });
+  };
+
+  useEffect(() => {
+    const video = siteContent.videos.find((item) => item.id === journeyId);
+    document.title = video
+      ? `${video.destination ?? video.title} | Explore with Me`
+      : 'Explore with Me — A visual travel journal from India';
+    if (journeyId) window.scrollTo(0, 0);
+  }, [journeyId]);
+
   return (
     <div className="site-shell" ref={rootRef}>
-      <Header />
-      <main>
-        <Hero />
-        <Manifesto />
-        <IndiaExplorer />
-        <ExploredPlaces />
-        <FeaturedJourney />
-        <LazyArchive />
-        <About />
-        <InstagramSection />
-      </main>
-      <Footer />
+      <div hidden={Boolean(journeyId)}>
+        <Header />
+        <main>
+          <Hero />
+          <Manifesto />
+          <IndiaExplorer />
+          <ExploredPlaces />
+          <FeaturedJourney />
+          <LazyArchive />
+          <About />
+          <InstagramSection />
+        </main>
+        <Footer />
+      </div>
+      {journeyId && (
+        <JourneyDetail
+          videoId={journeyId}
+          onNavigate={navigateJourney}
+          onClose={() => closeJourney()}
+          onBackToJourneys={() => closeJourney('journeys')}
+        />
+      )}
     </div>
   );
 }

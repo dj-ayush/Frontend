@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Play, Search } from 'lucide-react';
 import { siteContent } from './content/siteContent.js';
-import { VideoImage } from './components.jsx';
+import { journeyHref, VideoImage } from './components.jsx';
 
 const stateNames = siteContent.mapStates;
 const destinations = [
@@ -41,9 +41,8 @@ function FilmCard({ video, index }) {
   return (
     <a
       className="archive-card"
-      href={video.url}
-      target="_blank"
-      rel="noreferrer"
+      href={journeyHref(video.id)}
+      data-journey-link
     >
       <span className="archive-card-image">
         <VideoImage video={video} alt={`${video.title} — YouTube thumbnail`} />

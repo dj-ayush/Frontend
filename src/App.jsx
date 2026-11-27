@@ -51,33 +51,40 @@ function useMotion(rootRef) {
             sections.forEach((section) => {
               if (section.dataset.revealReady) return;
               section.dataset.revealReady = 'true';
-            gsap.fromTo(
-              section,
-              { opacity: 0, y: 18 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.55,
-                ease: 'power2.out',
-                immediateRender: false,
-                scrollTrigger: {
-                  trigger: section,
-                  start: 'top 88%',
-                  once: true,
+              gsap.fromTo(
+                section,
+                { opacity: 0, y: 18 },
+                {
+                  opacity: 1,
+                  y: 0,
+                  duration: 0.55,
+                  ease: 'power2.out',
+                  immediateRender: false,
+                  scrollTrigger: {
+                    trigger: section,
+                    start: 'top 88%',
+                    once: true,
+                  },
                 },
-              },
-            );
+              );
             });
           };
 
           animateReveals();
           const observer = new MutationObserver((mutations) => {
+            let addedReveal = false;
             mutations.forEach((mutation) =>
               mutation.addedNodes.forEach((node) => {
-                if (node.nodeType === Node.ELEMENT_NODE)
-                  animateReveals(node);
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                const hasReveal =
+                  node.matches?.('[data-reveal]') ||
+                  Boolean(node.querySelector?.('[data-reveal]'));
+                if (!hasReveal) return;
+                context.add(() => animateReveals(node));
+                addedReveal = true;
               }),
             );
+            if (addedReveal) ScrollTrigger.refresh();
           });
           observer.observe(rootRef.current, { childList: true, subtree: true });
           revealObserver = observer;
@@ -173,6 +180,8 @@ function LazyArchive() {
 export default function App() {
   const rootRef = useRef(null);
   const homeScroll = useRef(0);
+  const journeyTrigger = useRef(null);
+  const returnSection = useRef(null);
   const [journeyId, setJourneyId] = useState(() =>
     new URLSearchParams(window.location.search).get('journey'),
   );
@@ -185,7 +194,10 @@ export default function App() {
       const link = event.target.closest('[data-journey-link]');
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (!journeyId) homeScroll.current = window.scrollY;
+      if (!journeyId) {
+        homeScroll.current = window.scrollY;
+        journeyTrigger.current = link;
+      }
       const url = new URL(link.href, window.location.href);
       window.history.pushState({ journey: true }, '', url);
       setJourneyId(url.searchParams.get('journey'));
@@ -193,7 +205,7 @@ export default function App() {
     const syncJourney = () => {
       const nextId = new URLSearchParams(window.location.search).get('journey');
       setJourneyId(nextId);
-      if (!nextId) requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
+      if (!nextId) returnSection.current = null;
     };
     document.addEventListener('click', openJourney);
     window.addEventListener('popstate', syncJourney);
@@ -214,11 +226,8 @@ export default function App() {
     const url = new URL(window.location.href);
     url.searchParams.delete('journey');
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    returnSection.current = sectionId ?? null;
     setJourneyId(null);
-    requestAnimationFrame(() => {
-      if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      else window.scrollTo(0, homeScroll.current);
-    });
   };
 
   useEffect(() => {
@@ -226,7 +235,21 @@ export default function App() {
     document.title = video
       ? `${video.destination ?? video.title} | Explore with Me`
       : 'Explore with Me — A visual travel journal from India';
-    if (journeyId) window.scrollTo(0, 0);
+    if (journeyId) {
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() =>
+        document.getElementById('journey-title')?.focus({ preventScroll: true }),
+      );
+    } else {
+      requestAnimationFrame(() => {
+        const sectionId = returnSection.current;
+        if (sectionId)
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        else window.scrollTo(0, homeScroll.current);
+        journeyTrigger.current?.focus({ preventScroll: true });
+        returnSection.current = null;
+      });
+    }
   }, [journeyId]);
 
   return (

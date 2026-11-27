@@ -143,7 +143,7 @@ export default function JourneyDetail({ videoId, onNavigate, onClose, onBackToJo
     return (
       <main className="journey-not-found">
         <span className="eyebrow">Journey unavailable</span>
-        <h1>This film is not in the archive.</h1>
+        <h1 id="journey-title" tabIndex={-1}>This film is not in the archive.</h1>
         <button className="text-link" type="button" onClick={onClose}>
           <ArrowLeft size={15} /> Return to Explore with Me
         </button>
@@ -175,7 +175,7 @@ export default function JourneyDetail({ videoId, onNavigate, onClose, onBackToJo
         <div className="journey-detail-shade" />
         <div className="journey-detail-hero-copy">
           <p className="eyebrow"><span className="eyebrow-rule" /> {video.category} / {video.label}</p>
-          <h1 id="journey-title">{destination === 'Explore with Me film' ? video.title : destination}</h1>
+          <h1 id="journey-title" tabIndex={-1}>{destination === 'Explore with Me film' ? video.title : destination}</h1>
           <p>{regionNames.length ? regionNames.join(' · ') : 'India · destination unverified'}</p>
         </div>
         <button className="journey-hero-back" type="button" onClick={onBackToJourneys}>

@@ -171,13 +171,12 @@ export default function JourneyDetail({ videoId, onNavigate, onClose, onBackToJo
       </header>
 
       <section className="journey-detail-hero" aria-labelledby="journey-title">
-        <VideoImage video={video} eager alt={`${destination} — original Explore with Me film still`} />
-        <div className="journey-detail-shade" />
         <div className="journey-detail-hero-copy">
           <p className="eyebrow"><span className="eyebrow-rule" /> {video.category} / {video.label}</p>
           <h1 id="journey-title" tabIndex={-1}>{destination === 'Explore with Me film' ? video.title : destination}</h1>
           <p>{regionNames.length ? regionNames.join(' · ') : 'India · destination unverified'}</p>
         </div>
+        <div className="journey-detail-artwork"><VideoImage video={video} eager alt={`${video.title} original YouTube cover artwork`} /><span>ORIGINAL FILM COVER · EXPLORE WITH ME</span></div>
         <button className="journey-hero-back" type="button" onClick={onBackToJourneys}>
           <ArrowLeft size={15} /> All journeys
         </button>

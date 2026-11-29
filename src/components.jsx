@@ -148,22 +148,14 @@ export function Hero() {
   const heroVideo = getVideo(siteContent.heroVideoId);
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
-      <div className="hero-image">
-        <VideoImage
-          video={heroVideo}
-          eager
-          alt="A scene from the Chikkamagaluru travel film"
-        />
-      </div>
-      <div className="hero-shade" />
       <div className="hero-content">
         <p className="eyebrow">
           <span className="eyebrow-rule" /> A visual journal from India
         </p>
         <h1 id="hero-title">
-          India, as the road
+          India, as the
           <br />
-          <em>reveals it.</em>
+          <em>road reveals it.</em>
         </h1>
         <p>
           Real journeys, local flavours and quieter corners of the country —
@@ -173,16 +165,11 @@ export function Hero() {
           <a className="button button-sand" href="#journeys">
             Explore Journeys <ArrowDownRight size={16} />
           </a>
-          <a
-            className="button button-film"
-            href={heroVideo.url}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className="button button-film" href={journeyHref(heroVideo.id)} data-journey-link>
             <span className="play-small">
               <Play size={12} fill="currentColor" />
             </span>{' '}
-            Watch Film
+            Explore the film
           </a>
         </div>
       </div>
@@ -197,6 +184,10 @@ export function Hero() {
             .join(', ')}
         </span>
       </div>
+      <a className="hero-artwork" href={journeyHref(heroVideo.id)} data-journey-link aria-label={`Explore the ${heroVideo.destination} film`}>
+        <VideoImage video={heroVideo} eager alt={`${heroVideo.title} original YouTube cover artwork`} />
+        <span className="hero-artwork-caption"><span>FROM THE FILM ARCHIVE</span><strong>{heroVideo.destination}</strong><ArrowUpRight size={17} /></span>
+      </a>
       <a className="hero-scroll" href="#introduction">
         <span>Scroll to explore</span>
         <ArrowDownRight size={14} />
@@ -244,17 +235,18 @@ export function Manifesto() {
       </div>
       <a
         className="manifesto-photo"
-        href={scene.url}
-        target="_blank"
-        rel="noreferrer"
+        href={journeyHref(scene.id)}
+        data-journey-link
         aria-label="Watch the Munnar road trip film"
       >
         <VideoImage
           video={scene}
-          alt="Munnar tea hills from an Explore with Me film"
+          alt={`${scene.title} original YouTube cover artwork`}
         />
-        <span className="photo-stamp">
-          A film from the hills <ArrowUpRight size={14} />
+        <span className="manifesto-photo-caption">
+          <span>FROM THE ARCHIVE</span>
+          <strong>{scene.destination}</strong>
+          <ArrowUpRight size={14} />
         </span>
       </a>
     </section>
@@ -544,29 +536,15 @@ export function FeaturedJourney() {
 }
 
 export function About() {
-  const portrait = siteContent.creator?.portrait;
+  const films = ['nqH-Ud87k-E', '4tmHjZxzG2c', '7CWQ89jMjEM'].map(getVideo);
   return (
     <section className="about-section forest-section" id="about" data-reveal>
-      <div className="creator-frame">
-        {portrait ? (
-          <img src={portrait} alt="Explore with Me creator" loading="lazy" />
-        ) : (
-          <div
-            className="portrait-placeholder"
-            role="img"
-            aria-label="Creator portrait space"
-          >
-            <span className="portrait-corner portrait-corner-tl" />
-            <span className="portrait-corner portrait-corner-tr" />
-            <div className="portrait-monogram">
-              E<span>W</span>
-            </div>
-            <span className="portrait-caption">A portrait from the road</span>
-            <span className="portrait-note">EXPLORE WITH ME · CREATOR</span>
-            <span className="portrait-corner portrait-corner-bl" />
-            <span className="portrait-corner portrait-corner-br" />
-          </div>
-        )}
+      <div className="about-visual" aria-label="Selected films from the Explore with Me archive">
+        {films.map((film, index) => <a className={`about-film about-film-${index + 1}`} href={journeyHref(film.id)} data-journey-link key={film.id}>
+          <VideoImage video={film} alt={`${film.title} original YouTube cover artwork`} />
+          <span>{film.destination}</span>
+        </a>)}
+        <span className="about-visual-note">SELECTED COVERS · THE FILM ARCHIVE</span>
       </div>
       <div className="about-copy">
         <p className="eyebrow">Behind the journal</p>
